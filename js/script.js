@@ -39,26 +39,16 @@ window.addEventListener('scroll', highlightNav);
 const heroSubtitle = document.querySelector('.hero-subtitle');
 const text = "Desarrollador Web";
 let idx = 1;
-let isDeleting = false;
 
 function typeText() {
     if (!heroSubtitle) return;
 
-    heroSubtitle.innerText = text.slice(0, idx);
+    heroSubtitle.innerHTML = text.slice(0, idx) || '&nbsp;';
 
-    if (!isDeleting) {
-        idx++;
-        if (idx > text.length) {
-            setTimeout(() => isDeleting = true, 2500);
-        }
-    } else {
-        idx--;
-        if (idx === 0) {
-            isDeleting = false;
-        }
+    idx++;
+    if (idx <= text.length) {
+        setTimeout(typeText, 80);
     }
-
-    setTimeout(typeText, isDeleting ? 50 : 150);
 }
 typeText();
 
