@@ -1,11 +1,15 @@
 // ==========================================
+// INIT — remove loading class so hero is visible
+// ==========================================
+document.body.classList.remove('loading');
+
+// ==========================================
 // NAVIGATION & SCROLL EFFECTS
 // ==========================================
 
 const nav = document.getElementById('nav');
 const navLinks = document.querySelectorAll('.nav-link');
 
-// Add scrolled class to nav on scroll
 window.addEventListener('scroll', () => {
     if (window.scrollY > 50) {
         nav.classList.add('scrolled');
@@ -22,7 +26,6 @@ function highlightNav() {
         const sectionHeight = current.offsetHeight;
         const sectionTop = current.offsetTop - 150;
         const sectionId = current.getAttribute('id');
-
         if (scrollY > sectionTop && scrollY <= sectionTop + sectionHeight) {
             document.querySelector('.nav-link[href*=' + sectionId + ']')?.classList.add('active');
         } else {
@@ -36,58 +39,59 @@ window.addEventListener('scroll', highlightNav);
 // TYPING EFFECT
 // ==========================================
 
-const heroSubtitle = document.querySelector('.hero-subtitle');
-const text = "Desarrollador Web";
-let idx = 1;
+const heroRoleEl = document.getElementById('heroRole');
+const roles = ['Desarrollador Web', 'Diseñador Digital', 'Fundador de RomCode'];
+let roleIdx = 0;
+let charIdx = 0;
+let deleting = false;
 
-function typeText() {
-    if (!heroSubtitle) return;
+function typeLoop() {
+    if (!heroRoleEl) return;
+    const current = roles[roleIdx];
+    const text = deleting ? current.slice(0, charIdx - 1) : current.slice(0, charIdx + 1);
 
-    heroSubtitle.innerHTML = text.slice(0, idx) || '&nbsp;';
+    heroRoleEl.innerHTML = text + '<span class="cursor"></span>';
 
-    idx++;
-    if (idx <= text.length) {
-        setTimeout(typeText, 80);
+    if (!deleting) {
+        charIdx++;
+        if (charIdx === current.length) {
+            deleting = true;
+            setTimeout(typeLoop, 2200);
+            return;
+        }
+    } else {
+        charIdx--;
+        if (charIdx === 0) {
+            deleting = false;
+            roleIdx = (roleIdx + 1) % roles.length;
+        }
     }
+    setTimeout(typeLoop, deleting ? 40 : 75);
 }
-typeText();
+
+setTimeout(typeLoop, 800);
 
 // ==========================================
-// INTERSECTION OBSERVER
+// INTERSECTION OBSERVER — scroll reveals
 // ==========================================
 
-const observerOptions = {
-    threshold: 0.15,
-};
+const observerOptions = { threshold: 0.1 };
 
 const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
         if (entry.isIntersecting) {
-            entry.target.classList.add('reveal');
+            entry.target.classList.add('visible');
             observer.unobserve(entry.target);
         }
     });
 }, observerOptions);
 
-document.querySelectorAll('.skill-category, .project-card, .education-card, .stat, .section-header').forEach(el => {
-    el.style.opacity = "0";
-    el.style.transform = "translateY(30px)";
-    el.style.transition = "all 0.8s var(--ease-out)";
+document.querySelectorAll('.reveal-on-scroll').forEach(el => {
     observer.observe(el);
 });
 
-// CSS for reveal
-const style = document.createElement('style');
-style.textContent = `
-    .reveal {
-        opacity: 1 !important;
-        transform: translateY(0) !important;
-    }
-`;
-document.head.appendChild(style);
-
 // ==========================================
-// SUBTLE MAGNETIC BUTTONS
+// MAGNETIC BUTTONS
 // ==========================================
 
 document.querySelectorAll('.btn').forEach(btn => {
@@ -95,17 +99,15 @@ document.querySelectorAll('.btn').forEach(btn => {
         const rect = btn.getBoundingClientRect();
         const x = e.clientX - rect.left - rect.width / 2;
         const y = e.clientY - rect.top - rect.height / 2;
-
-        btn.style.transform = `translate(${x * 0.08}px, ${y * 0.08}px)`;
+        btn.style.transform = `translate(${x * 0.08}px, ${y * 0.08}px) translateY(-2px)`;
     });
-
     btn.addEventListener('mouseleave', () => {
-        btn.style.transform = 'translate(0px, 0px)';
+        btn.style.transform = '';
     });
 });
 
 // ==========================================
-// CONTACT FORM - EMAIL FUNCTIONALITY
+// CONTACT FORM
 // ==========================================
 
 const contactForm = document.getElementById('contactForm');
@@ -122,34 +124,20 @@ if (contactForm) {
 
         if (!name || !email || !message) return;
 
-        // Show loading state
         submitBtn.disabled = true;
-        submitBtn.innerHTML = `
-            <span>Enviando...</span>
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="animation: spin 1s linear infinite;">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-        `;
+        submitBtn.innerHTML = `<span>Enviando...</span><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" style="animation:spin 1s linear infinite"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>`;
 
         try {
-            // Send email using EmailJS
-            const response = await emailjs.send('default_service', 'template_portfolio', {
+            await emailjs.send('default_service', 'template_portfolio', {
                 from_name: name,
                 from_email: email,
                 message: message,
                 to_email: 'romero.dev07@gmail.com',
             });
 
-            // Success state
-            submitBtn.innerHTML = `
-                <span>¡Mensaje Enviado!</span>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-                </svg>
-            `;
+            submitBtn.innerHTML = `<span>¡Mensaje Enviado!</span><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>`;
             submitBtn.style.background = '#10b981';
-            submitBtn.style.boxShadow = '0 0 20px rgba(16, 185, 129, 0.3)';
-
+            submitBtn.style.boxShadow = '0 0 20px rgba(16,185,129,0.3)';
             contactForm.reset();
 
             setTimeout(() => {
@@ -160,20 +148,11 @@ if (contactForm) {
             }, 3000);
 
         } catch (error) {
-            console.error('EmailJS Error:', error);
-
-            // Fallback: open mailto link
-            const subject = encodeURIComponent(`Contacto desde Portafolio - ${name}`);
+            const subject = encodeURIComponent(`Contacto Portafolio - ${name}`);
             const body = encodeURIComponent(`Nombre: ${name}\nEmail: ${email}\n\nMensaje:\n${message}`);
             window.open(`mailto:romero.dev07@gmail.com?subject=${subject}&body=${body}`, '_self');
 
-            submitBtn.innerHTML = `
-                <span>Abriendo Email...</span>
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-            `;
-
+            submitBtn.innerHTML = `<span>Abriendo Email...</span>`;
             setTimeout(() => {
                 submitBtn.innerHTML = originalBtnHTML;
                 submitBtn.disabled = false;
@@ -181,6 +160,7 @@ if (contactForm) {
         }
     });
 }
+
 // ==========================================
 // MOBILE NAVIGATION
 // ==========================================
@@ -190,24 +170,24 @@ const navMenu = document.getElementById('navMenu');
 
 if (navToggle && navMenu) {
     navToggle.addEventListener('click', () => {
-        navMenu.classList.toggle('active');
+        navMenu.classList.toggle('open');
         navToggle.classList.toggle('active');
-        document.body.classList.toggle('no-scroll');
+        document.body.style.overflow = navMenu.classList.contains('open') ? 'hidden' : '';
     });
 
-    // Close menu when clicking a link
     document.querySelectorAll('.nav-link').forEach(link => {
         link.addEventListener('click', () => {
-            navMenu.classList.remove('active');
+            navMenu.classList.remove('open');
             navToggle.classList.remove('active');
-            document.body.classList.remove('no-scroll');
+            document.body.style.overflow = '';
         });
     });
 }
 
 // ==========================================
-// CV MODAL LOGIC
+// CV MODAL
 // ==========================================
+
 const cvBtn = document.getElementById('cvBtn');
 const cvModal = document.getElementById('cvModal');
 const cvClose = document.getElementById('cvClose');
@@ -215,26 +195,70 @@ const cvClose = document.getElementById('cvClose');
 if (cvBtn && cvModal && cvClose) {
     cvBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        cvModal.classList.add('open');
-        document.body.classList.add('no-scroll');
+        cvModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
     });
 
     const closeModal = () => {
-        cvModal.classList.remove('open');
-        document.body.classList.remove('no-scroll');
+        cvModal.classList.remove('active');
+        document.body.style.overflow = '';
     };
 
     cvClose.addEventListener('click', closeModal);
+    cvModal.addEventListener('click', (e) => { if (e.target === cvModal) closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+}
 
-    cvModal.addEventListener('click', (e) => {
-        if (e.target === cvModal) {
-            closeModal();
-        }
+// ==========================================
+// CERTIFICATE MODAL
+// ==========================================
+const certModal = document.getElementById('certModal');
+const certClose = document.getElementById('certClose');
+const certModalImg = document.getElementById('certModalImg');
+const certModalDownload = document.getElementById('certModalDownload');
+
+if (certModal && certClose && certModalImg && certModalDownload) {
+    const openCertModal = (certSrc, certName) => {
+        certModalImg.src = certSrc;
+        certModalImg.alt = `Certificado ${certName}`;
+        certModalDownload.href = certSrc;
+        certModalDownload.download = certSrc.split('/').pop();
+        certModal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    };
+
+    const closeCertModal = () => {
+        certModal.classList.remove('active');
+        document.body.style.overflow = '';
+        setTimeout(() => {
+            certModalImg.src = '';
+        }, 300);
+    };
+
+    document.querySelectorAll('.course-cert-card').forEach(card => {
+        const handler = () => {
+            const certSrc = card.getAttribute('data-cert');
+            const certName = card.querySelector('.course-cert-title')?.textContent || 'Cisco';
+            if (certSrc) {
+                openCertModal(certSrc, certName);
+            }
+        };
+
+        card.addEventListener('click', handler);
+        card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handler();
+            }
+        });
     });
 
+    certClose.addEventListener('click', closeCertModal);
+    certModal.addEventListener('click', (e) => { if (e.target === certModal) closeCertModal(); });
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && cvModal.classList.contains('open')) {
-            closeModal();
+        if (e.key === 'Escape' && certModal.classList.contains('active')) {
+            closeCertModal();
         }
     });
 }
+
